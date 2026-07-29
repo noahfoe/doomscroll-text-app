@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:18
+    container_name: doomscroll-postgres
+
+    environment:
+      POSTGRES_DB: doomscroll
+      POSTGRES_USER: doomscroll
+      POSTGRES_PASSWORD: doomscroll_dev_password
+
+    ports:
+      - "5434:5432"
+
+    volumes:
+      - doomscroll_postgres_data:/var/lib/postgresql
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U doomscroll -d doomscroll"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  doomscroll_postgres_data:
