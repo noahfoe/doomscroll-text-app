@@ -1,5 +1,6 @@
-from app.api.dependencies import get_db
+from app.api.dependencies import get_current_user, get_db
 from app.models.post import Post
+from app.models.user import User
 from app.schemas.post import PostCreate, PostRead, PostUpdate
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -14,12 +15,14 @@ router = APIRouter(
     "",
     response_model=PostRead,
     status_code=status.HTTP_201_CREATED,
+    
 )
 def create_post(
     post_data: PostCreate,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
-    post = Post(content=post_data.content)
+    post = Post(content=post_data.content, user_id=current_user.id)
 
     db.add(post)
     db.commit()
@@ -63,7 +66,8 @@ def get_post(
 def update_post(
     post_id: int,
     post_data: PostUpdate,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     post = db.get(Post, post_id)
 
@@ -71,6 +75,12 @@ def update_post(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Post not found",
+        )
+
+    if post.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not own this post",
         )
 
     post.content = post_data.content
@@ -87,6 +97,7 @@ def update_post(
 def delete_post(
     post_id: int,
     db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
 ):
     post = db.get(Post, post_id)
 
@@ -94,6 +105,12 @@ def delete_post(
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Post not found",
+        )
+
+    if post.user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You do not own this post",
         )
 
     db.delete(post)
